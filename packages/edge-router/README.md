@@ -8,7 +8,7 @@ endpoint running `reflex-openai-adapter`
 For each request to `POST /v1/classify` or `POST /v1/systemone`, the Worker:
 
 1. Checks the caller's key (`Authorization: Bearer <key>`, from `CLIENT_KEYS`).
-2. Applies size and shape caps (64 KiB body, ≤16 labels, ≤8 questions, no streaming).
+2. Applies size and shape caps (64 KiB body, ≤16 labels, ≤8 questions (an object keyed by name), no streaming).
 3. **Serves a cached answer** if the exact same request bytes were seen within
    `CACHE_TTL_SECONDS`. Both endpoints score deterministically, so a cached answer
    equals a fresh one. A hit never wakes a GPU.

@@ -55,10 +55,12 @@ export function checkBody(route: Route, bytes: Uint8Array, limits: Limits = DEFA
       return fail(400, 'one of "prompt" or "messages" is required');
     }
   } else {
-    if (!Array.isArray(b.questions) || b.questions.length === 0) {
-      return fail(400, '"questions" must be a non-empty array');
+    // The adapter takes questions as an object keyed by question name.
+    const q = b.questions;
+    if (typeof q !== "object" || q === null || Array.isArray(q) || Object.keys(q).length === 0) {
+      return fail(400, '"questions" must be a non-empty object');
     }
-    if (b.questions.length > limits.maxQuestions) {
+    if (Object.keys(q).length > limits.maxQuestions) {
       return fail(400, `at most ${limits.maxQuestions} questions per request`);
     }
   }

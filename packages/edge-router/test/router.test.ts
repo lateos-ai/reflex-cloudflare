@@ -67,7 +67,7 @@ const classify = '{"prompt":"Is the sky blue?","labels":[" yes"," no"]}';
 describe("checkBody", () => {
   it("accepts a classify and a systemone request", () => {
     expect(checkBody("/v1/classify", enc(classify)).ok).toBe(true);
-    expect(checkBody("/v1/systemone", enc('{"questions":[{"q":1}]}')).ok).toBe(true);
+    expect(checkBody("/v1/systemone", enc('{"state":{},"questions":{"spam":{"instructions":"x"}}}')).ok).toBe(true);
   });
   it("rejects oversized, malformed and over-cap bodies", () => {
     const limits = { maxBodyBytes: 10, maxLabels: 16, maxQuestions: 8 };
@@ -76,7 +76,10 @@ describe("checkBody", () => {
     expect(checkBody("/v1/classify", enc('{"labels":[" a"]}'))).toMatchObject({ status: 400 });
     const many = JSON.stringify({ prompt: "x", labels: Array(17).fill(" a") });
     expect(checkBody("/v1/classify", enc(many))).toMatchObject({ status: 400 });
-    expect(checkBody("/v1/systemone", enc('{"questions":[]}'))).toMatchObject({ status: 400 });
+    expect(checkBody("/v1/systemone", enc('{"questions":{}}'))).toMatchObject({ status: 400 });
+    expect(checkBody("/v1/systemone", enc('{"questions":[{"q":1}]}'))).toMatchObject({ status: 400 });
+    const nine = Object.fromEntries([...Array(9).keys()].map((i) => [`q${i}`, { instructions: "x" }]));
+    expect(checkBody("/v1/systemone", enc(JSON.stringify({ questions: nine })))).toMatchObject({ status: 400 });
     expect(checkBody("/v1/classify", enc('{"prompt":"x","labels":[" a"],"stream":true}'))).toMatchObject({
       status: 400,
     });
@@ -86,8 +89,8 @@ describe("checkBody", () => {
 describe("cacheKey", () => {
   it("separates requests that parse alike but differ in bytes", async () => {
     // /v1/systemone tells 1 from 1.0 and keeps key order.
-    const a = await cacheKey("/v1/systemone", "m", enc('{"questions":[{"n":1}]}'));
-    const b = await cacheKey("/v1/systemone", "m", enc('{"questions":[{"n":1.0}]}'));
+    const a = await cacheKey("/v1/systemone", "m", enc('{"questions":{"a":{"n":1}}}'));
+    const b = await cacheKey("/v1/systemone", "m", enc('{"questions":{"a":{"n":1.0}}}'));
     expect(a).not.toBe(b);
   });
   it("separates routes and models", async () => {
