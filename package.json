@@ -1,9 +1,13 @@
 {
   "name": "reflex-cloudflare",
   "private": true,
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "check:links": "npm run check:links --workspaces --if-present"
   }
 }

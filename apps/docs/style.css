@@ -1,0 +1,68 @@
+:root {
+  --bg: #fbfbfa;
+  --fg: #1d1d1b;
+  --muted: #5d5d58;
+  --line: #e2e1dc;
+  --card: #ffffff;
+  --accent: #2f5fb3;
+  --platform: #b9b6ac;
+  --engine: #2f5fb3;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --fg: #ecebe6;
+    --muted: #a4a39c;
+    --line: #33322f;
+    --card: #1e1e1c;
+    --accent: #8fb0ee;
+    --platform: #6b6a64;
+    --engine: #8fb0ee;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+header, main, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+header {
+  display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between;
+  padding-top: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line);
+}
+header nav { display: flex; flex-wrap: wrap; gap: 1.1rem; }
+.home { font-weight: 650; color: var(--fg); text-decoration: none; }
+a { color: var(--accent); }
+h1 { font-size: 2rem; line-height: 1.2; margin: 2.25rem 0 0.75rem; }
+h2 { font-size: 1.3rem; margin: 2.5rem 0 0.5rem; }
+h3 { font-size: 0.95rem; font-weight: 600; margin: 0; }
+.lede { font-size: 1.1rem; max-width: 44rem; }
+code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.88em; }
+.links li { margin: 0.4rem 0; }
+.claims { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.9rem; margin-top: 1rem; }
+.claim { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
+.claim .value { font-size: 1.7rem; font-weight: 650; margin: 0.35rem 0; font-variant-numeric: tabular-nums; }
+.claim .detail, .claim .caveat, .claim .src { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 0; }
+.claim dl { display: grid; grid-template-columns: auto auto auto; gap: 0.4rem 1rem; margin: 0.6rem 0 0; font-size: 0.85rem; }
+.claim dl .wide { grid-column: 1 / -1; }
+.claim dt { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.claim dd { margin: 0; }
+.notes { color: var(--muted); font-size: 0.9rem; }
+.split { margin: 1.25rem 0 0; }
+.split .bar { display: flex; height: 1.4rem; border-radius: 4px; overflow: hidden; }
+.split .bar span { display: block; height: 100%; }
+.split .bar .engine { min-width: 4px; }
+/* High-contrast modes strip backgrounds, which would erase the split. */
+@media (forced-colors: active) {
+  .split .bar { border: 1px solid CanvasText; }
+  .split .bar .platform, .split i.platform { forced-color-adjust: none; background: GrayText; }
+  .split .bar .engine, .split i.engine { forced-color-adjust: none; background: Highlight; }
+}
+.platform { background: var(--platform); }
+.engine { background: var(--engine); }
+.split figcaption { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 0.5rem; font-size: 0.9rem; }
+.split i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+footer { margin-top: 3rem; padding-top: 1.25rem; padding-bottom: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }

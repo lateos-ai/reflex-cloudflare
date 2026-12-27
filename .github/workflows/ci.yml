@@ -14,4 +14,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      # apps/docs: builds from the pinned engine files, checks llms.txt byte for byte
+      # and server.json against the MCP registry schema (both need network).
       - run: npm test
+      - run: npm run check:links

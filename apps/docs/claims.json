@@ -1,0 +1,149 @@
+{
+  "$comment": "Every claim on the benchmarks page. Each `quotes` entry must appear verbatim (whitespace collapsed) in `source.file` at the pinned commit, and so must `date` and `gpu`; the tests fail otherwise. Bump the pin, rerun the tests, fix what drifted.",
+  "sections": [
+    {
+      "id": "serverless",
+      "title": "What a cold serverless request waits",
+      "intro": "This is the number a caller sees. A scale-to-zero endpoint first has to get a GPU and start a container; only then does Reflex start. On Runpod, most of the wait is that first part, and no engine can remove it.",
+      "split": { "total": "runpod-total", "platform": "runpod-platform", "engine": "runpod-engine" },
+      "claims": [
+        {
+          "id": "runpod-total",
+          "label": "Cold request, end to end",
+          "value": "~42–44 s",
+          "seconds": 43,
+          "n": "2",
+          "date": "2026-09-26",
+          "gpu": "RTX A4500",
+          "command": "One cold `curl` POST to a Runpod load-balancing endpoint (`min=0` workers), timed client-side",
+          "source": { "file": "serverless/runpod/README.md", "anchor": "real-measured-numbers" },
+          "quotes": [
+            "| **Total cold invocation, wall clock** | **~42-44s** | Real `curl` timing, `n=2` |",
+            "Real deployment findings (2026-09-26, real RTX A4500 on Runpod)"
+          ]
+        },
+        {
+          "id": "runpod-platform",
+          "label": "Platform: GPU scheduling and container start, before Reflex runs",
+          "value": "~40 s",
+          "seconds": 40,
+          "n": "2",
+          "date": "2026-09-26",
+          "gpu": "RTX A4500",
+          "command": "Derived: end-to-end time minus Reflex's own load",
+          "source": { "file": "serverless/runpod/README.md", "anchor": "real-measured-numbers" },
+          "quotes": [
+            "| Runpod's own platform provisioning (GPU scheduling + container start, before Reflex even begins) | **~40s** | Derived: total minus Reflex's own load |"
+          ]
+        },
+        {
+          "id": "runpod-engine",
+          "label": "Reflex: container start to ready",
+          "value": "~1.6 s",
+          "seconds": 1.6,
+          "n": "2",
+          "date": "2026-09-26",
+          "gpu": "RTX A4500",
+          "command": "Container log timestamps, container start to `REFLEX_STDIO_READY`",
+          "source": { "file": "serverless/runpod/README.md", "anchor": "real-measured-numbers" },
+          "quotes": [
+            "| Reflex's own load (container start → `REFLEX_STDIO_READY`) | **~1.6s** | Real container logs |"
+          ]
+        },
+        {
+          "id": "runpod-vllm",
+          "label": "Runpod's official `worker-vllm`, same GPU, same platform, same day",
+          "value": "~150.2 s",
+          "n": "1",
+          "date": "2026-09-26",
+          "gpu": "RTX A4500",
+          "command": "One `runsync` job against a fresh `min=0` endpoint; Runpod's own `delayTime` + `executionTime`",
+          "source": { "file": "docs/serverless-cost-comparison.md", "anchor": "vllm-real-cold-invocation" },
+          "quotes": [
+            "One real `runsync` job against a freshly-created, `min=0` endpoint",
+            "| **Total, platform-reported** | **~150.2s** |",
+            "| GPU | RTX A4500, pinned via `excludedTypes` |"
+          ],
+          "caveat": "Not a controlled comparison: vLLM ran bf16 downloaded at start, Reflex a Q4_K_M baked into the image, on different endpoint types. Read the caveats before citing it."
+        }
+      ],
+      "notes": [
+        "That deployment used an earlier image (full CUDA runtime base, `sm_86` cubin). The current slim multi-arch image has not been redeployed to Runpod and measured yet.",
+        "FlashBoot was off. `workersMax` was 1, and Runpod's autoscaler still started 2–3 workers; the source doc has the detail."
+      ]
+    },
+    {
+      "id": "engine",
+      "title": "Inside the engine",
+      "intro": "These numbers are Reflex alone, on a GPU machine that is already up, with the model file already in the page cache. They are not what a serverless caller waits: add the platform time above.",
+      "claims": [
+        {
+          "id": "t4-wall",
+          "label": "Reflex process launch to exit, first token (`generate`, 1 token), p50",
+          "value": "0.47 s",
+          "n": "30",
+          "date": "2026-10-30",
+          "gpu": "Tesla T4",
+          "command": "`reflex generate <gguf> \"Once upon a time\" --max-tokens 1`, wall clock from `/usr/bin/time`, Qwen3-0.6B Q4_K_M",
+          "source": { "file": "docs/benchmarks.md", "anchor": "current-default-qr-on-a-t4-2026-10-30" },
+          "quotes": [
+            "- Reflex: `reflex generate <gguf> \"Once upon a time\" --max-tokens 1`",
+            "| **Reflex** (`generate`, 1 token, QR) | **0.47 s** | **0.48 s** | 0.46–0.48 s | 750 MB |",
+            "`n=30` per engine",
+            "The GGUF was read into the page cache"
+          ]
+        },
+        {
+          "id": "t4-internal",
+          "label": "Reflex's own timer, process start to first token, p50",
+          "value": "379.2 ms",
+          "n": "30",
+          "date": "2026-10-30",
+          "gpu": "Tesla T4",
+          "command": "`process_start_to_first_token_ms` from the same 30 runs",
+          "source": { "file": "docs/benchmarks.md", "anchor": "current-default-qr-on-a-t4-2026-10-30" },
+          "quotes": [
+            "timer): p50 **379.2 ms**",
+            "Phase p50s: GGUF open 35.2 ms, CUDA init 139.7 ms, model load 162.7 ms, prompt eval 41.5 ms"
+          ],
+          "detail": "GGUF open 35.2 ms · CUDA init 139.7 ms · model load 162.7 ms · prompt eval 41.5 ms"
+        },
+        {
+          "id": "t4-llama-simple",
+          "label": "llama.cpp `llama-simple`, same machine and session, p50",
+          "value": "0.965 s",
+          "n": "30",
+          "date": "2026-10-30",
+          "gpu": "Tesla T4",
+          "command": "`llama-simple -m <gguf> -n 1 -ngl 99 --no-warmup \"Once upon a time\"` (llama.cpp `22bdcc4`)",
+          "source": { "file": "docs/benchmarks.md", "anchor": "current-default-qr-on-a-t4-2026-10-30" },
+          "quotes": [
+            "`llama-simple -m <gguf> -n 1 -ngl 99 --no-warmup \"Once upon a time\"`",
+            "| llama.cpp `llama-simple` | 0.965 s |",
+            "llama.cpp `22bdcc4`"
+          ]
+        },
+        {
+          "id": "a10g-generate",
+          "label": "Reflex `generate` first token, Qwen3-0.6B Q4_K_M, p50",
+          "value": "458–461 ms",
+          "n": "10",
+          "date": "2026-10-20",
+          "gpu": "A10G",
+          "command": "`scripts/bench_cold_start_phases.sh <gguf> [n_runs]`, two interleaved rounds",
+          "source": { "file": "docs/benchmarks.md", "anchor": "current-default-qr-on-an-a10g-2026-10-20" },
+          "quotes": [
+            "`scripts/bench_cold_start_phases.sh <gguf> [n_runs]`",
+            "| Qwen3-0.6B Q4_K_M | on (default) | **445–451 ms** | **458–461 ms** | **270** | **3.48 ms/token** |",
+            "`n=10`, two interleaved",
+            "model files in the page cache"
+          ]
+        }
+      ],
+      "notes": [
+        "Wall clock includes ~90 ms of process launch and exit that the engine's own timer cannot see.",
+        "Cold start only. Reflex does not batch and is not built for steady-state throughput."
+      ]
+    }
+  ]
+}
