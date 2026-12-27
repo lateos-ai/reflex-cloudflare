@@ -1,0 +1,28 @@
+name = "reflex-edge-router"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+# Secrets (set with `wrangler secret put`, or in .dev.vars for `wrangler dev`):
+#   RUNPOD_API_KEY  Runpod API key for the load-balancing endpoint
+#   CLIENT_KEYS     comma-separated keys your callers send as `Authorization: Bearer <key>`
+
+[vars]
+# Base URL of a Runpod load-balancing endpoint running reflex-openai-adapter,
+# e.g. https://<endpoint-id>.api.runpod.ai
+RUNPOD_BASE_URL = ""
+# GPU-seconds the router lets through per UTC day. 4000 s is ~$0.64/day at
+# $0.58/hr. This is an estimate from wall-clock time: the hard cap is the
+# endpoint's own workersMax and idle timeout on Runpod.
+DAILY_GPU_SECONDS = "4000"
+# Seconds added to each forwarded request's charge, for idle-timeout billing.
+PER_REQUEST_OVERHEAD_SECONDS = "5"
+# How long an identical deterministic request is served from the edge cache.
+CACHE_TTL_SECONDS = "3600"
+
+[[durable_objects.bindings]]
+name = "BUDGET"
+class_name = "GpuBudget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GpuBudget"]
