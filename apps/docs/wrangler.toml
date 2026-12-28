@@ -1,12 +1,33 @@
-# Static assets only: no Worker script runs. `npm run build` writes ./public.
-# `npm run deploy` builds for the "host" in site.config.json and deploys.
-# The remote MCP server (packages/mcp, Phase 2) is planned at https://mcp.lateos.ai/mcp,
-# the same hostname, so server.json's websiteUrl and remote URL share it.
+# One Worker on mcp.lateos.ai: static assets for the docs site, plus a script for
+# the remote MCP server at /mcp (packages/mcp). Only /mcp runs the script
+# (run_worker_first); every other path is served straight from ./public, as before.
+# `npm run build` writes ./public; `npm run deploy` builds for the "host" in
+# site.config.json and deploys.
 name = "reflex-docs"
+main = "../../packages/mcp/src/worker.ts"
 compatibility_date = "2025-12-01"
+# agents/mcp uses AsyncLocalStorage (node:async_hooks).
+compatibility_flags = ["nodejs_compat"]
 routes = [{ pattern = "mcp.lateos.ai", custom_domain = true }]
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
+run_worker_first = ["/mcp"]
+
+# BYO requests carry a Runpod key in a header. Keep invocation logs off, so no
+# request headers are stored. (Workers Logs would also redact a header whose name
+# contains "key", as X-Reflex-Endpoint-Key does, but nothing is logged at all.)
+[observability]
+enabled = false
+
+[vars]
+# Host header allowlist for /mcp (localhost is always allowed, for `wrangler dev`).
+MCP_HOSTNAMES = "mcp.lateos.ai"
+
+# Hosted demo: not configured. When an endpoint is approved, add HOSTED_BASE_URL /
+# HOSTED_MODEL here, `wrangler secret put HOSTED_API_KEY`, and the GpuBudget Durable
+# Object and DEMO_IP_LIMITER rate-limit bindings (see packages/mcp/README.md).
+# Without them, calls with no BYO headers get a tool error pointing to BYO mode.

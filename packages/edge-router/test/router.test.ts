@@ -182,3 +182,14 @@ describe("handle", () => {
     void t;
   });
 });
+
+describe("maxPromptChars", () => {
+  it("caps classify prompt text, from prompt or messages", () => {
+    const limits = { maxBodyBytes: 65536, maxLabels: 16, maxQuestions: 8, maxPromptChars: 10 };
+    expect(checkBody("/v1/classify", enc('{"prompt":"0123456789","labels":[" a"]}'), limits).ok).toBe(true);
+    expect(checkBody("/v1/classify", enc('{"prompt":"0123456789x","labels":[" a"]}'), limits)).toMatchObject({ status: 400 });
+    const msgs = JSON.stringify({ messages: [{ role: "user", content: "012345" }, { role: "user", content: "6789x" }], labels: [" a"] });
+    expect(checkBody("/v1/classify", enc(msgs), limits)).toMatchObject({ status: 400 });
+    expect(checkBody("/v1/classify", enc('{"prompt":"0123456789x","labels":[" a"]}')).ok).toBe(true); // unset by default
+  });
+});

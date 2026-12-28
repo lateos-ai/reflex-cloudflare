@@ -6,9 +6,10 @@
 // cache miss inside the budget reaches the GPU.
 
 import { BudgetLedger, GpuBudget } from "./budget";
-import { checkBody, cacheKey, DEFAULT_LIMITS, isRoute, type Limits } from "./validate";
+import { checkBody, cacheKey, DEFAULT_LIMITS, isRoute, type Limits, type Route } from "./validate";
 
-export { GpuBudget };
+export { BudgetLedger, GpuBudget };
+export { checkBody, DEFAULT_LIMITS, type Limits, type Route } from "./validate";
 
 export interface Env {
   RUNPOD_BASE_URL: string;
@@ -72,11 +73,23 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   }
 
   const bytes = new Uint8Array(await request.arrayBuffer());
-  const check = checkBody(url.pathname, bytes, deps.limits ?? DEFAULT_LIMITS);
+  return forwardGuarded(url.pathname, bytes, env, deps);
+}
+
+/// Everything after the caller's key: caps, cache, budget, forward. Exported so the
+/// MCP server's hosted demo (packages/mcp) goes through this same guard.
+export async function forwardGuarded(
+  route: Route,
+  bytes: Uint8Array,
+  env: Pick<Env, "RUNPOD_BASE_URL" | "RUNPOD_API_KEY" | "PER_REQUEST_OVERHEAD_SECONDS" | "CACHE_TTL_SECONDS" | "MODEL_TAG">,
+  deps: Deps,
+): Promise<Response> {
+  if (!env.RUNPOD_BASE_URL || !env.RUNPOD_API_KEY) return error(503, "router is not configured");
+  const check = checkBody(route, bytes, deps.limits ?? DEFAULT_LIMITS);
   if (!check.ok) return error(check.status, check.message);
 
   const model = `${env.RUNPOD_BASE_URL}#${env.MODEL_TAG ?? ""}`;
-  const key = await cacheKey(url.pathname, model, bytes);
+  const key = await cacheKey(route, model, bytes);
   const cacheRequest = new Request(`https://reflex-edge-cache.invalid/${key}`);
   const hit = await deps.cache.match(cacheRequest);
   if (hit) {
@@ -92,7 +105,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
 
   let upstream: Response;
   try {
-    upstream = await deps.fetch(env.RUNPOD_BASE_URL.replace(/\/+$/, "") + url.pathname, {
+    upstream = await deps.fetch(env.RUNPOD_BASE_URL.replace(/\/+$/, "") + route, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -127,7 +140,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
   return new Response(body, { status: upstream.status, headers });
 }
 
-function budgetClient(env: Env): Pick<BudgetLedger, "allows" | "charge"> {
+export function budgetClient(env: Pick<Env, "BUDGET">): Pick<BudgetLedger, "allows" | "charge"> {
   const stub = () => env.BUDGET.get(env.BUDGET.idFromName("global"));
   return {
     allows: async () => {

@@ -17,4 +17,7 @@ jobs:
       # apps/docs: builds from the pinned engine files, checks llms.txt byte for byte
       # and server.json against the MCP registry schema (both need network).
       - run: npm test
+      # The docs build regenerates reflex_info's data from claims.json and the pinned
+      # README; a stale committed copy fails here.
+      - run: git diff --exit-code packages/mcp/src/info.generated.json
       - run: npm run check:links

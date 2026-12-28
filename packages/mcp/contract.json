@@ -1,0 +1,22 @@
+{
+  "$comment": "What the remote MCP server serves. apps/docs/scripts/build.mjs writes server.json from this file, and packages/mcp reads it at build time, so the two cannot disagree. Change the version here when tools or headers change.",
+  "name": "io.github.lateos-ai/reflex",
+  "title": "Reflex",
+  "description": "Single cold decisions (classify labels, answer questions) on a scale-to-zero GPU engine",
+  "version": "0.1.0",
+  "path": "/mcp",
+  "headers": {
+    "endpoint": {
+      "name": "X-Reflex-Endpoint",
+      "description": "Optional. Your own Runpod endpoint running reflex-openai-adapter, as https://<endpoint-id>.api.runpod.ai. Without it, calls go to the rate-limited demo. Never logged or stored.",
+      "isRequired": false,
+      "isSecret": false
+    },
+    "key": {
+      "name": "X-Reflex-Endpoint-Key",
+      "description": "Optional. Runpod API key for the endpoint in X-Reflex-Endpoint. Never logged, stored or echoed.",
+      "isRequired": false,
+      "isSecret": true
+    }
+  }
+}

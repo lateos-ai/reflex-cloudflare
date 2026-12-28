@@ -10,6 +10,9 @@ export interface Limits {
   maxBodyBytes: number;
   maxLabels: number;
   maxQuestions: number;
+  /// Characters of prompt text (classify's `prompt`, or every message's content).
+  /// Unset: only `maxBodyBytes` bounds it.
+  maxPromptChars?: number;
 }
 
 export const DEFAULT_LIMITS: Limits = {
@@ -54,6 +57,9 @@ export function checkBody(route: Route, bytes: Uint8Array, limits: Limits = DEFA
     if (b.prompt === undefined && b.messages === undefined) {
       return fail(400, 'one of "prompt" or "messages" is required');
     }
+    if (limits.maxPromptChars !== undefined && promptChars(b) > limits.maxPromptChars) {
+      return fail(400, `prompt is over ${limits.maxPromptChars} characters`);
+    }
   } else {
     // The adapter takes questions as an object keyed by question name.
     const q = b.questions;
@@ -65,6 +71,17 @@ export function checkBody(route: Route, bytes: Uint8Array, limits: Limits = DEFA
     }
   }
   return { ok: true };
+}
+
+function promptChars(b: Record<string, unknown>): number {
+  let n = typeof b.prompt === "string" ? b.prompt.length : 0;
+  if (Array.isArray(b.messages)) {
+    for (const m of b.messages) {
+      const c = (m as { content?: unknown } | null)?.content;
+      n += typeof c === "string" ? c.length : JSON.stringify(c ?? "").length;
+    }
+  }
+  return n;
 }
 
 /// Cache key from the route and the exact request bytes. Not a canonical form:
