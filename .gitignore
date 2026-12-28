@@ -4,3 +4,4 @@ node_modules/
 dist/
 apps/docs/public/
 apps/docs/.upstream/
+.env
