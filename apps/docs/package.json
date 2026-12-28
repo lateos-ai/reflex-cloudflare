@@ -6,11 +6,11 @@
   "scripts": {
     "sync": "node scripts/sync.mjs",
     "build": "node scripts/build.mjs",
-    "build:ci": "node scripts/build.mjs --allow-unset-domain",
-    "dev": "node scripts/build.mjs --allow-unset-domain && wrangler dev",
+    "build:ci": "node scripts/build.mjs --allow-unset-host",
+    "dev": "node scripts/build.mjs --allow-unset-host && wrangler dev",
     "deploy": "node scripts/build.mjs && wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/build.mjs --allow-unset-domain && vitest run",
+    "test": "node scripts/build.mjs --allow-unset-host && vitest run",
     "check:links": "node scripts/check-links.mjs"
   },
   "devDependencies": {

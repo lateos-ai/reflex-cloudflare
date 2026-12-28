@@ -5,8 +5,8 @@
 //   /benchmarks/         claims.json rendered, every claim linked to its source
 //   /, /404.html, /style.css, /_headers
 //
-//   node scripts/build.mjs                       needs site.config.json "domain" (deploys use this)
-//   node scripts/build.mjs --allow-unset-domain  placeholder domain, for CI and tests only
+//   node scripts/build.mjs                       needs site.config.json "host" (deploys use this)
+//   node scripts/build.mjs --allow-unset-host  placeholder host, for CI and tests only
 
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,7 +22,7 @@ import {
 } from "./lib.mjs";
 import { sync } from "./sync.mjs";
 
-export const PLACEHOLDER_DOMAIN = "reflex-docs.invalid";
+export const PLACEHOLDER_HOST = "reflex-docs.invalid";
 export const SERVER_JSON_SCHEMA =
   "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json";
 const ENGINE_REPO = "https://github.com/lateos-ai/reflex";
@@ -38,15 +38,15 @@ const SITE_REPO = "https://github.com/lateos-ai/reflex-cloudflare";
  * @typedef {{ sections: Section[] }} Claims
  */
 
-/** @param {string} domain */
-export function serverJson(domain) {
+/** @param {string} host */
+export function serverJson(host) {
   return {
     $schema: SERVER_JSON_SCHEMA,
     name: "io.github.lateos-ai/reflex",
     title: "Reflex",
     description: "Single cold decisions (classify labels, answer questions) on a scale-to-zero GPU engine",
     version: "0.1.0",
-    websiteUrl: `https://${domain}/`,
+    websiteUrl: `https://${host}/`,
     repository: {
       url: SITE_REPO,
       source: "github",
@@ -55,7 +55,7 @@ export function serverJson(domain) {
     remotes: [
       {
         type: "streamable-http",
-        url: `https://mcp.${domain}/mcp`,
+        url: `https://${host}/mcp`,
         headers: [
           {
             name: "X-Reflex-Endpoint",
@@ -237,14 +237,14 @@ const HEADERS = `/llms.txt
 /** @param {string[]} argv */
 export async function build(argv = []) {
   const config = await readSiteConfig();
-  let domain = config.domain;
-  if (!domain) {
-    if (!argv.includes("--allow-unset-domain")) {
-      throw new Error('site.config.json: set "domain" before building for a deploy');
+  let host = config.host;
+  if (!host) {
+    if (!argv.includes("--allow-unset-host")) {
+      throw new Error('site.config.json: set "host" before building for a deploy');
     }
-    domain = PLACEHOLDER_DOMAIN;
+    host = PLACEHOLDER_HOST;
   }
-  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) throw new Error(`bad domain: ${domain}`);
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) throw new Error(`bad host: ${host}`);
 
   const lock = await sync();
   /** @type {Claims} */
@@ -258,13 +258,13 @@ export async function build(argv = []) {
   }
   await mkdir(path.join(PUBLIC_DIR, "benchmarks"), { recursive: true });
   await copyFile(path.join(UPSTREAM_DIR, "llms.txt"), path.join(PUBLIC_DIR, "llms.txt"));
-  await writeFile(path.join(PUBLIC_DIR, "server.json"), JSON.stringify(serverJson(domain), null, 2) + "\n");
+  await writeFile(path.join(PUBLIC_DIR, "server.json"), JSON.stringify(serverJson(host), null, 2) + "\n");
   await writeFile(path.join(PUBLIC_DIR, "index.html"), indexPage(lock));
   await writeFile(path.join(PUBLIC_DIR, "benchmarks", "index.html"), benchmarksPage(lock, claims));
   await writeFile(path.join(PUBLIC_DIR, "404.html"), notFoundPage(lock));
   await copyFile(path.join(APP_DIR, "style.css"), path.join(PUBLIC_DIR, "style.css"));
   await writeFile(path.join(PUBLIC_DIR, "_headers"), HEADERS);
-  console.log(`built public/ for ${domain}`);
+  console.log(`built public/ for ${host}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

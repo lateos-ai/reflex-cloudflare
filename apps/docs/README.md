@@ -40,11 +40,11 @@ and the engine figures are labelled as engine-only.
 ## Commands
 
 ```sh
-npm run build:ci       # build with a placeholder domain (CI, local checks)
+npm run build:ci       # build with a placeholder host (local checks)
 npm test               # build:ci + vitest (needs network)
 npm run check:links    # every link in public/ and llms.txt (needs network)
 npm run dev            # build:ci + wrangler dev
-npm run deploy         # needs "domain" in site.config.json
+npm run deploy         # needs "host" in site.config.json
 ```
 
 `npm test` checks `llms.txt` against a fresh fetch of the pinned upstream file, and

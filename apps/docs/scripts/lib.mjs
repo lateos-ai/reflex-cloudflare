@@ -13,7 +13,7 @@ export const UPSTREAM_DIR = path.join(APP_DIR, ".upstream");
 
 /**
  * @typedef {{ repo: string, commit: string, files: Record<string, string> }} Lock
- * @typedef {{ domain: string | null }} SiteConfig
+ * @typedef {{ host: string | null }} SiteConfig
  */
 
 /** @returns {Promise<Lock>} */

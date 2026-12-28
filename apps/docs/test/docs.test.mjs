@@ -1,5 +1,5 @@
 // @ts-check
-// Runs after `build --allow-unset-domain` (the package's `test` script does that).
+// Runs after `build --allow-unset-host` (the package's `test` script does that).
 // Needs network: it fetches the pinned upstream files and the MCP registry schema.
 
 import { describe, expect, it } from "vitest";
@@ -72,10 +72,10 @@ describe("server.json", () => {
     }
   });
 
-  it("puts the domain in every URL", () => {
+  it("puts the host in every URL", () => {
     const doc = serverJson("example.com");
     expect(doc.websiteUrl).toBe("https://example.com/");
-    expect(doc.remotes[0].url).toBe("https://mcp.example.com/mcp");
+    expect(doc.remotes[0].url).toBe("https://example.com/mcp");
   });
 });
 

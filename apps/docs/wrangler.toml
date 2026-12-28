@@ -1,9 +1,10 @@
 # Static assets only: no Worker script runs. `npm run build` writes ./public.
-# Deploy with `npm run deploy`, which refuses to build until site.config.json
-# has a "domain". Add the custom domain here once the hostname is decided:
-#   routes = [{ pattern = "<hostname>", custom_domain = true }]
+# `npm run deploy` builds for the "host" in site.config.json and deploys.
+# The remote MCP server (packages/mcp, Phase 2) is planned at https://mcp.lateos.ai/mcp,
+# the same hostname, so server.json's websiteUrl and remote URL share it.
 name = "reflex-docs"
 compatibility_date = "2025-12-01"
+routes = [{ pattern = "mcp.lateos.ai", custom_domain = true }]
 
 [assets]
 directory = "./public"
